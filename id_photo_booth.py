@@ -108,6 +108,10 @@ class IDPhotoBooth:
         self.output_dir = Path("id_photos")
         self.output_dir.mkdir(exist_ok=True)
 
+        # Model cache directory (stores downloaded BiRefNet model locally)
+        self.model_cache_dir = Path(__file__).parent / "models"
+        self.model_cache_dir.mkdir(exist_ok=True)
+
         # Setup UI
         self._setup_ui()
 
@@ -272,8 +276,12 @@ class IDPhotoBooth:
                 # loading the model, but it also enables arbitrary code execution from
                 # the remote repository. Only use this with trusted and vetted model
                 # sources, and be aware of the associated security risk.
+                #
+                # The model is cached locally in ./models/ for faster subsequent loads.
                 model = AutoModelForImageSegmentation.from_pretrained(
-                    "ZhengPeng7/BiRefNet", trust_remote_code=True
+                    "ZhengPeng7/BiRefNet",
+                    trust_remote_code=True,
+                    cache_dir=self.model_cache_dir
                 )
                 model.eval()
                 # Run on CPU only

@@ -13,6 +13,7 @@ kiosk/
 ├── shutter_sound.wav      # Audio feedback for photo capture
 ├── README.md              # User documentation
 ├── CLAUDE.md              # AI assistant guide (this file)
+├── models/                # Cached BiRefNet model (created on first run, ~400MB)
 └── id_photos/             # Output directory (created at runtime)
 ```
 
@@ -83,7 +84,7 @@ python id_photo_booth.py
 
 ### Important Implementation Notes
 
-1. **BiRefNet Loading**: The model loads asynchronously after UI is ready to avoid blocking. Progress indicator shows during load. Runs on CPU only for broader compatibility.
+1. **BiRefNet Loading**: The model loads asynchronously after UI is ready to avoid blocking. Progress indicator shows during load. Runs on CPU only for broader compatibility. Model is cached locally in `./models/` directory after first download (~400MB).
 
 2. **Thread Safety**: Photo processing runs in background thread; UI updates use `root.after()` for thread-safe callbacks.
 
