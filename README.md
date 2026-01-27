@@ -81,11 +81,11 @@ DISPLAY_HEIGHT = 720    # Preview window height
 
 ### Background removal not available
 - Install PyTorch and Transformers: `pip install torch torchvision transformers`
-- The BiRefNet model downloads automatically on first run (~400MB) and is cached locally in `./models/`
+- The BiRefNet model downloads automatically on first run (~400MB) and is cached in a `models/` directory next to the script
 
 ### Slow startup on first run
 - First launch downloads the BiRefNet model (~400MB) which takes time depending on your internet connection
-- Subsequent launches load from the local `./models/` cache and are much faster
+- Subsequent launches load from the local cache in the `models/` directory and are much faster
 
 ### Slow background removal
 - BiRefNet runs on CPU, which may be slower than GPU
