@@ -4,10 +4,13 @@ Staff ID Photo Booth Application
 
 A webcam-based photo booth for capturing staff ID photos.
 Displays a head outline guide, captures photos on button press,
-removes background using rembg, and saves as 300x400px JPG.
+optionally removes background using BiRefNet-Portrait, and saves as 300x400px JPG.
 
 Requirements:
-    pip install opencv-python pillow numpy pygame
+    pip install opencv-python pillow numpy pygame customtkinter
+
+Optional (for background removal):
+    pip install torch torchvision transformers
 
 Usage:
     python id_photo_booth.py
@@ -40,14 +43,14 @@ except ImportError:
     print("Warning: pygame not installed. Shutter sound will be disabled.")
     print("Install with: pip install pygame")
 
-# Try to import BiRefNet-Portrait for enhanced background removal
+# Try to import BiRefNet-Portrait for background removal
 try:
     import torch
     from transformers import AutoModelForImageSegmentation
     BIREFNET_AVAILABLE = True
 except ImportError:
     BIREFNET_AVAILABLE = False
-    print("Warning: BiRefNet-Portrait not available. Only rembg will be used.")
+    print("Note: BiRefNet-Portrait not available. Background removal will be disabled.")
     print("Install with: pip install torch torchvision transformers")
 
 
@@ -655,14 +658,14 @@ class IDPhotoBooth:
         except Exception as e:
             self.root.after(0, lambda: self._capture_error(str(e)))
 
-    def _capture_complete(self, filename, version_no_removal, version_rembg, version_birefnet):
+    def _capture_complete(self, filename, version_no_removal, version_birefnet):
         """Handle successful capture completion."""
         self.processing = False
         self.capture_btn.configure(state=tk.NORMAL)
         self.status_var.set("✅ Photo captured - Choose background option")
 
-        # Show preview dialog with all versions
-        self._show_preview(filename, version_no_removal, version_rembg, version_birefnet)
+        # Show preview dialog with versions
+        self._show_preview(filename, version_no_removal, version_birefnet)
 
     def _capture_error(self, error_msg):
         """Handle capture error."""
@@ -671,14 +674,14 @@ class IDPhotoBooth:
         self.status_var.set(f"❌ Error: {error_msg}")
         messagebox.showerror("Capture Error", f"Failed to process photo:\n{error_msg}")
 
-    def _show_preview(self, filename, version_no_removal, version_rembg, version_birefnet):
+    def _show_preview(self, filename, version_no_removal, version_birefnet):
         """Show a preview of the captured photo with background removal options."""
         preview_window = ctk.CTkToplevel(self.root)
         preview_window.title("Photo Preview")
 
         # Position dialog centered on screen
         dialog_width = 420
-        dialog_height = 750
+        dialog_height = 720
         screen_width = self.root.winfo_screenwidth()
         screen_height = self.root.winfo_screenheight()
         x = (screen_width - dialog_width) // 2
@@ -702,10 +705,9 @@ class IDPhotoBooth:
 
         preview_window.protocol("WM_DELETE_WINDOW", on_window_close)
 
-        # Store all versions
+        # Store available versions
         versions = {
             'no_removal': version_no_removal,
-            'rembg': version_rembg,
             'birefnet': version_birefnet
         }
 
@@ -720,8 +722,8 @@ class IDPhotoBooth:
         img_label = ctk.CTkLabel(preview_window, text="")
         img_label.pack(pady=10)
 
-        # Background removal options
-        bg_option_var = tk.StringVar(value='rembg' if version_rembg else 'no_removal')
+        # Background removal options - default to birefnet if available
+        bg_option_var = tk.StringVar(value='birefnet' if version_birefnet else 'no_removal')
 
         def update_preview():
             """Update preview image based on selected option."""
@@ -759,23 +761,8 @@ class IDPhotoBooth:
             command=update_preview
         ).pack(anchor=tk.W, padx=10, pady=2)
 
-        # Radio button 2: rembg (default)
-        rembg_text = "rembg (standard, default)" if version_rembg else "rembg (not available)"
-        rembg_radio = ctk.CTkRadioButton(
-            options_frame,
-            text=rembg_text,
-            variable=bg_option_var,
-            value='rembg',
-            font=('Helvetica Neue', 10),
-            text_color='#ffffff' if version_rembg else '#666677',
-            command=update_preview
-        )
-        rembg_radio.pack(anchor=tk.W, padx=10, pady=2)
-        if not version_rembg:
-            rembg_radio.configure(state=tk.DISABLED)
-
-        # Radio button 3: BiRefNet
-        birefnet_text = "BiRefNet-Portrait (enhanced)" if version_birefnet else "BiRefNet-Portrait (not available)"
+        # Radio button 2: BiRefNet
+        birefnet_text = "BiRefNet-Portrait (AI background removal)" if version_birefnet else "BiRefNet-Portrait (not available)"
         birefnet_radio = ctk.CTkRadioButton(
             options_frame,
             text=birefnet_text,
