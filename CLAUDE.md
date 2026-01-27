@@ -13,8 +13,8 @@ kiosk/
 ├── shutter_sound.wav      # Audio feedback for photo capture
 ├── README.md              # User documentation
 ├── CLAUDE.md              # AI assistant guide (this file)
-├── models/                # Cached BiRefNet model (created on first run, ~400MB)
-└── id_photos/             # Output directory (created at runtime)
+├── models/                # Cached BiRefNet model (created on first run, ~400MB; add this to .gitignore)
+└── id_photos/             # Output directory (created at runtime; typically not committed)
 ```
 
 ## Technology Stack
