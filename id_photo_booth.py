@@ -277,6 +277,7 @@ class IDPhotoBooth:
                 )
                 model.eval()
                 # Run on CPU only
+                model = model.to("cpu")
 
                 # Update on main thread
                 def update_model():
