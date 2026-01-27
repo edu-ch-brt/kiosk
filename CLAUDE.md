@@ -11,7 +11,8 @@ kiosk/
 ├── id_photo_booth.py      # Main application (single-file app)
 ├── head_outline_720x540.png  # Head outline overlay for photo positioning
 ├── shutter_sound.wav      # Audio feedback for photo capture
-├── CLAUDE.md              # This file
+├── README.md              # User documentation
+├── CLAUDE.md              # AI assistant guide (this file)
 └── id_photos/             # Output directory (created at runtime)
 ```
 
@@ -77,11 +78,12 @@ python id_photo_booth.py
 
 - **Space/Enter**: Capture photo
 - **Escape**: Exit application
+- **Exit button**: Red button below capture button to exit
 - **Mouse click**: Capture button in UI
 
 ### Important Implementation Notes
 
-1. **BiRefNet Loading**: The model loads asynchronously after UI is ready to avoid blocking. Progress indicator shows during load.
+1. **BiRefNet Loading**: The model loads asynchronously after UI is ready to avoid blocking. Progress indicator shows during load. Runs on CPU only for broader compatibility.
 
 2. **Thread Safety**: Photo processing runs in background thread; UI updates use `root.after()` for thread-safe callbacks.
 
@@ -123,10 +125,12 @@ No automated tests currently. Manual testing checklist:
 - [ ] File saves with correct name
 - [ ] Retake function works
 - [ ] ESC exits cleanly
+- [ ] Exit button works
 
 ## Common Issues
 
 1. **Camera not found**: Check webcam connection, may need to change `cv2.VideoCapture(0)` index
-2. **BiRefNet fails to load**: Requires GPU memory; falls back to no-removal only
+2. **BiRefNet fails to load**: May require significant RAM for CPU inference; falls back to no-removal only
 3. **Overlay not showing**: Ensure `head_outline_720x540.png` exists in same directory
 4. **No sound**: Ensure `shutter_sound.wav` exists and pygame is installed
+5. **Slow background removal**: BiRefNet runs on CPU; first inference may be slow while model warms up
