@@ -81,11 +81,15 @@ DISPLAY_HEIGHT = 720    # Preview window height
 
 ### Background removal not available
 - Install PyTorch and Transformers: `pip install torch torchvision transformers`
-- The BiRefNet model downloads automatically on first run (~400MB)
+- The BiRefNet model downloads automatically on first run (~400MB) and is cached locally in `./models/`
+
+### Slow startup on first run
+- First launch downloads the BiRefNet model (~400MB) which takes time depending on your internet connection
+- Subsequent launches load from the local `./models/` cache and are much faster
 
 ### Slow background removal
 - BiRefNet runs on CPU, which may be slower than GPU
-- First inference takes longer while the model loads; subsequent captures are faster
+- First inference takes longer while the model warms up; subsequent captures are faster
 
 ## Files
 
@@ -94,6 +98,7 @@ DISPLAY_HEIGHT = 720    # Preview window height
 | `id_photo_booth.py` | Main application |
 | `head_outline_720x540.png` | Head positioning overlay guide |
 | `shutter_sound.wav` | Camera shutter audio feedback |
+| `models/` | Cached BiRefNet model (created on first run) |
 | `id_photos/` | Output directory for saved photos |
 
 ## License
