@@ -277,7 +277,7 @@ class IDPhotoBooth:
                 # the remote repository. Only use this with trusted and vetted model
                 # sources, and be aware of the associated security risk.
                 #
-                # The model is cached locally in ./models/ for faster subsequent loads.
+                # The model is cached in a models/ directory next to the script for faster subsequent loads.
                 model = AutoModelForImageSegmentation.from_pretrained(
                     "ZhengPeng7/BiRefNet",
                     trust_remote_code=True,
