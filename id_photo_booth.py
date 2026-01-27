@@ -215,6 +215,20 @@ class IDPhotoBooth:
         )
         self.capture_btn.pack(pady=10)
 
+        # Exit button
+        self.exit_btn = ctk.CTkButton(
+            controls_frame,
+            text="Exit",
+            font=('Helvetica Neue', 12),
+            fg_color='#cc4444',
+            hover_color='#dd5555',
+            height=35,
+            width=100,
+            corner_radius=8,
+            command=self.quit_app
+        )
+        self.exit_btn.pack(pady=(10, 0))
+
         # Instructions
         instructions = ctk.CTkLabel(
             controls_frame,
@@ -222,7 +236,7 @@ class IDPhotoBooth:
             font=('Helvetica Neue', 10),
             text_color='#555566'
         )
-        instructions.pack(pady=(15, 0))
+        instructions.pack(pady=(10, 0))
 
         # Processing overlay (hidden by default)
         self.processing_label = ctk.CTkLabel(
@@ -262,8 +276,7 @@ class IDPhotoBooth:
                     "ZhengPeng7/BiRefNet", trust_remote_code=True
                 )
                 model.eval()
-                if torch.cuda.is_available():
-                    model = model.cuda()
+                # Run on CPU only
 
                 # Update on main thread
                 def update_model():
@@ -583,10 +596,7 @@ class IDPhotoBooth:
 
                     input_tensor = torch.from_numpy(np.array(input_image)).permute(2, 0, 1).unsqueeze(0).float() / 255.0
 
-                    if torch.cuda.is_available():
-                        input_tensor = input_tensor.cuda()
-
-                    # Generate mask
+                    # Generate mask (CPU only)
                     with torch.no_grad():
                         model_output = self.birefnet_model(input_tensor)
 
