@@ -278,12 +278,19 @@ class IDPhotoBooth:
                 # sources, and be aware of the associated security risk.
                 #
                 # The model is cached locally in ./models/ for faster subsequent loads.
-                # low_cpu_mem_usage=False prevents "meta tensor" errors on some systems.
+                # low_cpu_mem_usage=False and device_map settings prevent "meta tensor"
+                # errors on some systems.
+
+                # Force CPU device to prevent meta tensor issues during model init
+                if hasattr(torch, 'set_default_device'):
+                    torch.set_default_device('cpu')
+
                 model = AutoModelForImageSegmentation.from_pretrained(
                     "ZhengPeng7/BiRefNet",
                     trust_remote_code=True,
                     cache_dir=self.model_cache_dir,
-                    low_cpu_mem_usage=False
+                    low_cpu_mem_usage=False,
+                    device_map=None
                 )
                 model.eval()
                 # Run on CPU only
