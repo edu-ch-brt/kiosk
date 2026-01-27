@@ -596,6 +596,7 @@ class IDPhotoBooth:
                     ).convert('RGB')
 
                     input_tensor = torch.from_numpy(np.array(input_image)).permute(2, 0, 1).unsqueeze(0).float() / 255.0
+                    input_tensor = input_tensor.to('cpu')
 
                     # Generate mask (CPU only)
                     with torch.no_grad():
