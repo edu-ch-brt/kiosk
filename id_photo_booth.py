@@ -104,6 +104,10 @@ class IDPhotoBooth:
         self.birefnet_model = None
         self.birefnet_loading = False
 
+        # Cache for guide overlay
+        self._cached_overlay = None
+        self._cached_overlay_size = None
+
         # Output directory for photos
         self.output_dir = Path("id_photos")
         self.output_dir.mkdir(exist_ok=True)
@@ -462,6 +466,12 @@ class IDPhotoBooth:
         """Add the head outline guide to the image."""
         img_width, img_height = image.size
 
+        # Check cache
+        if self._cached_overlay is not None and self._cached_overlay_size == (img_width, img_height):
+            # Use cached overlay - apply with paste (faster than composite)
+            image.paste(self._cached_overlay, (0, 0), self._cached_overlay)
+            return image
+
         # Create an overlay with the ellipse guide
         overlay = Image.new('RGBA', (img_width, img_height), (0, 0, 0, 0))
 
@@ -526,12 +536,13 @@ class IDPhotoBooth:
             outline_color = (100, 180, 255, 200)  # Light blue, semi-transparent
             draw.ellipse([x1, y1, x2, y2], outline=outline_color, width=3)
 
-        # Composite overlay onto image
-        if image.mode != 'RGBA':
-            image = image.convert('RGBA')
+        # Update cache
+        self._cached_overlay = overlay
+        self._cached_overlay_size = (img_width, img_height)
 
-        result = Image.alpha_composite(image, overlay)
-        return result.convert('RGB')
+        # Composite overlay onto image using paste
+        image.paste(overlay, (0, 0), overlay)
+        return image
 
     def _show_flash(self):
         """Show a brief white flash effect on the canvas."""
