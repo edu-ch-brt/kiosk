@@ -65,6 +65,11 @@ class IDPhotoBooth:
     DISPLAY_WIDTH = 540
     DISPLAY_HEIGHT = 720
 
+    # Fallback guide dimensions
+    ELLIPSE_WIDTH_RATIO = 0.6
+    ELLIPSE_HEIGHT_RATIO = 0.8
+    ELLIPSE_Y_OFFSET = -0.1
+
     def __init__(self):
         """Initialize the photo booth application."""
         # Set customtkinter theme
@@ -111,6 +116,10 @@ class IDPhotoBooth:
         # Model cache directory (stores downloaded BiRefNet model locally)
         self.model_cache_dir = Path(__file__).parent / "models"
         self.model_cache_dir.mkdir(exist_ok=True)
+
+        # Cache for guide overlay
+        self._cached_overlay = None
+        self._cached_overlay_size = None
 
         # Setup UI
         self._setup_ui()
@@ -462,6 +471,15 @@ class IDPhotoBooth:
         """Add the head outline guide to the image."""
         img_width, img_height = image.size
 
+        # Check cache
+        if self._cached_overlay is not None and self._cached_overlay_size == (img_width, img_height):
+            # Composite overlay onto image
+            if image.mode != 'RGBA':
+                image = image.convert('RGBA')
+
+            result = Image.alpha_composite(image, self._cached_overlay)
+            return result.convert('RGB')
+
         # Create an overlay with the ellipse guide
         overlay = Image.new('RGBA', (img_width, img_height), (0, 0, 0, 0))
 
@@ -525,6 +543,10 @@ class IDPhotoBooth:
             # Draw dashed ellipse
             outline_color = (100, 180, 255, 200)  # Light blue, semi-transparent
             draw.ellipse([x1, y1, x2, y2], outline=outline_color, width=3)
+
+        # Update cache
+        self._cached_overlay = overlay
+        self._cached_overlay_size = (img_width, img_height)
 
         # Composite overlay onto image
         if image.mode != 'RGBA':
