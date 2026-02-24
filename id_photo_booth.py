@@ -65,6 +65,11 @@ class IDPhotoBooth:
     DISPLAY_WIDTH = 540
     DISPLAY_HEIGHT = 720
 
+    # Ellipse guide parameters (relative to image dimensions)
+    ELLIPSE_WIDTH_RATIO = 0.6
+    ELLIPSE_HEIGHT_RATIO = 0.8
+    ELLIPSE_Y_OFFSET = -0.1
+
     def __init__(self):
         """Initialize the photo booth application."""
         # Set customtkinter theme
@@ -85,6 +90,10 @@ class IDPhotoBooth:
         self.running = False
         self.current_frame = None
         self.processing = False
+
+        # Cache for guide overlay
+        self._cached_overlay = None
+        self._cached_overlay_size = None
 
         # Load the head outline overlay
         self.head_outline = self._load_head_outline()
@@ -462,69 +471,76 @@ class IDPhotoBooth:
         """Add the head outline guide to the image."""
         img_width, img_height = image.size
 
-        # Create an overlay with the ellipse guide
-        overlay = Image.new('RGBA', (img_width, img_height), (0, 0, 0, 0))
-
-        if self.head_outline is not None:
-            # Scale outline to match display area exactly (edge-to-edge)
-            outline_orig_w, outline_orig_h = self.head_outline.size
-
-            # Check if we need to scale the outline to match the current display size
-            if img_width != outline_orig_w or img_height != outline_orig_h:
-                # Scale outline proportionally to match the display
-                scaled_outline = self.head_outline.resize(
-                    (img_width, img_height),
-                    Image.Resampling.LANCZOS
-                )
-            else:
-                # Use at original size
-                scaled_outline = self.head_outline
-
-            outline_array = np.array(scaled_outline)
-
-            if outline_array.shape[2] == 4:
-                # Find pixels that have content (non-transparent and dark)
-                alpha_mask = outline_array[:, :, 3] > 50
-                # Check for dark pixels (the black outline)
-                dark_mask = (outline_array[:, :, 0] < 100) & (outline_array[:, :, 1] < 100) & (outline_array[:, :, 2] < 100)
-                mask = alpha_mask & dark_mask
-
-                # Convert black to light blue
-                outline_array[mask, 0] = 100  # R
-                outline_array[mask, 1] = 180  # G
-                outline_array[mask, 2] = 255  # B
-                outline_array[mask, 3] = 200  # Semi-transparent
-
-                # Make white/light areas transparent
-                light_mask = alpha_mask & ~dark_mask
-                outline_array[light_mask, 3] = 0
-
-            final_outline = Image.fromarray(outline_array.astype(np.uint8))
-
-            # Position at (0, 0) for edge-to-edge display
-            overlay.paste(final_outline, (0, 0), final_outline)
+        # Check cache
+        if (self._cached_overlay is not None and
+            self._cached_overlay_size == (img_width, img_height)):
+            overlay = self._cached_overlay
         else:
-            # Draw a simple ellipse if no outline image provided
-            from PIL import ImageDraw
-            draw = ImageDraw.Draw(overlay)
+            if self.head_outline is not None:
+                # Scale outline to match display area exactly (edge-to-edge)
+                outline_orig_w, outline_orig_h = self.head_outline.size
 
-            # Calculate ellipse dimensions for 3:4 aspect
-            ellipse_width = int(img_width * self.ELLIPSE_WIDTH_RATIO)
-            ellipse_height = int(img_height * self.ELLIPSE_HEIGHT_RATIO)
+                # Check if we need to scale the outline to match the current display size
+                if img_width != outline_orig_w or img_height != outline_orig_h:
+                    # Scale outline proportionally to match the display
+                    scaled_outline = self.head_outline.resize(
+                        (img_width, img_height),
+                        Image.Resampling.LANCZOS
+                    )
+                else:
+                    # Use at original size
+                    scaled_outline = self.head_outline
 
-            # Center position with vertical offset
-            center_x = img_width // 2
-            center_y = int(img_height // 2 + img_height * self.ELLIPSE_Y_OFFSET)
+                outline_array = np.array(scaled_outline)
 
-            # Ellipse bounding box
-            x1 = center_x - ellipse_width // 2
-            y1 = center_y - ellipse_height // 2
-            x2 = center_x + ellipse_width // 2
-            y2 = center_y + ellipse_height // 2
+                if outline_array.shape[2] == 4:
+                    # Find pixels that have content (non-transparent and dark)
+                    alpha_mask = outline_array[:, :, 3] > 50
+                    # Check for dark pixels (the black outline)
+                    dark_mask = (outline_array[:, :, 0] < 100) & (outline_array[:, :, 1] < 100) & (outline_array[:, :, 2] < 100)
+                    mask = alpha_mask & dark_mask
 
-            # Draw dashed ellipse
-            outline_color = (100, 180, 255, 200)  # Light blue, semi-transparent
-            draw.ellipse([x1, y1, x2, y2], outline=outline_color, width=3)
+                    # Convert black to light blue
+                    outline_array[mask, 0] = 100  # R
+                    outline_array[mask, 1] = 180  # G
+                    outline_array[mask, 2] = 255  # B
+                    outline_array[mask, 3] = 200  # Semi-transparent
+
+                    # Make white/light areas transparent
+                    light_mask = alpha_mask & ~dark_mask
+                    outline_array[light_mask, 3] = 0
+
+                # Use the processed outline directly as overlay
+                overlay = Image.fromarray(outline_array.astype(np.uint8))
+            else:
+                # Create an overlay with the ellipse guide
+                overlay = Image.new('RGBA', (img_width, img_height), (0, 0, 0, 0))
+
+                # Draw a simple ellipse if no outline image provided
+                from PIL import ImageDraw
+                draw = ImageDraw.Draw(overlay)
+
+                # Calculate ellipse dimensions for 3:4 aspect
+                ellipse_width = int(img_width * self.ELLIPSE_WIDTH_RATIO)
+                ellipse_height = int(img_height * self.ELLIPSE_HEIGHT_RATIO)
+
+                # Center position with vertical offset
+                center_x = img_width // 2
+                center_y = int(img_height // 2 + img_height * self.ELLIPSE_Y_OFFSET)
+
+                # Ellipse bounding box
+                x1 = center_x - ellipse_width // 2
+                y1 = center_y - ellipse_height // 2
+                x2 = center_x + ellipse_width // 2
+                y2 = center_y + ellipse_height // 2
+
+                # Draw dashed ellipse
+                outline_color = (100, 180, 255, 200)  # Light blue, semi-transparent
+                draw.ellipse([x1, y1, x2, y2], outline=outline_color, width=3)
+
+            # Update cache
+            self._cached_overlay = overlay
+            self._cached_overlay_size = (img_width, img_height)
 
         # Composite overlay onto image
         if image.mode != 'RGBA':
