@@ -86,6 +86,10 @@ class IDPhotoBooth:
         self.current_frame = None
         self.processing = False
 
+        # Cache for overlay
+        self._cached_overlay = None
+        self._cached_overlay_size = None
+
         # Load the head outline overlay
         self.head_outline = self._load_head_outline()
 
@@ -462,6 +466,14 @@ class IDPhotoBooth:
         """Add the head outline guide to the image."""
         img_width, img_height = image.size
 
+        # Use cached overlay if available and size matches
+        if self._cached_overlay is not None and self._cached_overlay_size == (img_width, img_height):
+            if image.mode != 'RGBA':
+                image = image.convert('RGBA')
+            # Use cached overlay (copy not needed for alpha_composite as it returns new image)
+            result = Image.alpha_composite(image, self._cached_overlay)
+            return result.convert('RGB')
+
         # Create an overlay with the ellipse guide
         overlay = Image.new('RGBA', (img_width, img_height), (0, 0, 0, 0))
 
@@ -525,6 +537,10 @@ class IDPhotoBooth:
             # Draw dashed ellipse
             outline_color = (100, 180, 255, 200)  # Light blue, semi-transparent
             draw.ellipse([x1, y1, x2, y2], outline=outline_color, width=3)
+
+        # Update cache
+        self._cached_overlay = overlay
+        self._cached_overlay_size = (img_width, img_height)
 
         # Composite overlay onto image
         if image.mode != 'RGBA':
